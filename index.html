@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Build Your Birthday Cake</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+  :root {
+    --bg: #150e22;
+    --panel: rgba(42,27,61,.75);
+    --text: #fff;
+    --accent: #ff7eb6;
+    --accent2: #a78bfa;
+    --cake-w: 300px;
+    --layer-h: 62px;
+    --ellipse-h: 34px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #3a2355 0%, transparent 60%),
+      radial-gradient(800px 500px at 80% 100%, #241238 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 16px 48px;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 6px; text-align: center; }
+  .subtitle { font-size: .8rem; opacity: .55; margin-bottom: 10px; text-align: center; }
+
+  .stage-wrap {
+    width: 100%; max-width: 560px;
+    perspective: 1100px;
+    display: flex; justify-content: center;
+  }
+  .stage {
+    position: relative;
+    width: 100%; max-width: 560px;
+    height: 420px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding-bottom: 36px;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 8deg)) rotateY(var(--ry, 0deg));
+    transition: transform .25s ease-out;
+  }
+  .plate {
+    position: relative;
+    width: 360px; height: 44px; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 30%, #fff 0%, #e9e2f2 55%, #cfc6dd 100%);
+    box-shadow:
+      0 18px 40px rgba(0,0,0,.55),
+      0 0 0 6px rgba(255,255,255,.04),
+      inset 0 -6px 10px rgba(0,0,0,.12);
+    transform: translateZ(0);
+    animation: platePulse 4s ease-in-out infinite;
+  }
+  @keyframes platePulse {
+    0%,100% { box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 0 6px rgba(255,255,255,.04), inset 0 -6px 10px rgba(0,0,0,.12); }
+    50%     { box-shadow: 0 18px 52px rgba(255,126,182,.25), 0 0 0 6px rgba(255,255,255,.06), inset 0 -6px 10px rgba(0,0,0,.12); }
+  }
+
+  .cake {
+    position: absolute;
+    bottom: 52px; left: 50%;
+    transform: translateX(-50%);
+    width: var(--cake-w);
+    display: flex; flex-direction: column; align-items: center;
+    transform-style: preserve-3d;
+    animation: floaty 5s ease-in-out infinite;
+  }
+  @keyframes floaty {
+    0%,100% { transform: translateX(-50%) translateY(0); }
+    50%     { transform: translateX(-50%) translateY(-6px); }
+  }
+
+  .layer {
+    position: relative;
+    width: 100%; height: var(--layer-h);
+    transform-style: preserve-3d;
+    animation: layerDrop .6s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  @keyframes layerDrop {
+    0%   { opacity: 0; transform: translateY(-90px) scale(.9); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .layer .body {
+    position: absolute; inset: 0;
+    border-radius: 6px;
+    background: var(--layer-color, #6b3f2a);
+    box-shadow:
+      inset 0 -14px 22px rgba(0,0,0,.28),
+      inset 0 10px 18px rgba(255,255,255,.10),
+      0 6px 16px rgba(0,0,0,.35);
+    overflow: hidden;
+  }
+  .layer .body::after {
+    content: "";
+    position: absolute; left: 8%; top: 6px;
+    width: 16%; height: 78%;
+    border-radius: 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,.35), transparent 70%);
+    filter: blur(2px); opacity: .7;
+  }
+  .layer .top {
+    position: absolute; left: 0; right: 0;
+    top: calc(var(--ellipse-h) / -2);
+    height: var(--ellipse-h);
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.28), transparent 60%),
+      var(--layer-top, #8a5236);
+    box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  }
+  .layer .bottom {
+    position: absolute; left: 0; right: 0;
+    bottom: calc(var(--ellipse-h) / -2);
+    height: var(--ellipse-h);
+    border-radius: 50%;
+    background: var(--layer-bottom, #4f2c1b);
+    filter: brightness(.85);
+  }
+
+  .frosting {
+    position: absolute;
+    left: -6px; right: -6px;
+    top: calc(var(--ellipse-h) / -2 - 8px);
+    height: calc(var(--ellipse-h) + 26px);
+    pointer-events: none;
+    animation: frostPop .5s cubic-bezier(.2,1.5,.4,1) both;
+  }
+  @keyframes frostPop {
+    0%   { opacity: 0; transform: translateY(-12px) scale(.92); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .frosting .cap {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.45), transparent 55%),
+      var(--frost-color, #fff7e6);
+    box-shadow: 0 4px 10px rgba(0,0,0,.25);
+  }
+  .frosting .drip {
+    position: absolute; top: 50%;
+    width: 22px; height: 30px;
+    background: var(--frost-color, #fff7e6);
+    border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+    box-shadow: 0 3px 6px rgba(0,0,0,.18);
+  }
+
+  .toppings {
+    position: absolute; left: 0; right: 0;
+    top: calc(var(--ellipse-h) / -2);
+    height: var(--ellipse-h);
+    pointer-events: none;
+    transform-style: preserve-3d;
+  }
+  .topping {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: 1.35rem;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,.35));
+    animation: toppingPop .45s cubic-bezier(.2,1.7,.4,1) both;
+    will-change: transform;
+  }
+  @keyframes toppingPop {
+    0%   { opacity: 0; transform: translate(-50%, -140%) scale(.3) rotate(-20deg); }
+    60%  { opacity: 1; transform: translate(-50%, -55%) scale(1.15) rotate(6deg); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
+  }
+  .topping.candle {
+    font-size: 0;
+    width: 10px; height: 42px; border-radius: 5px;
+    background: linear-gradient(90deg, #ffe9a8, #fff6cf 45%, #e8c96e);
+    box-shadow: 0 4px 8px rgba(0,0,0,.3);
+  }
+  .topping.candle .wick {
+    position: absolute; top: -6px; left: 50%;
+    width: 2px; height: 6px; background: #333;
+    transform: translateX(-50%);
+  }
+  .topping.candle .flame {
+    position: absolute; top: -22px; left: 50%;
+    width: 14px; height: 20px;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 50% 75%, #fff8b0 0%, #ffb03c 55%, transparent 72%);
+    border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+    animation: flameFlicker .28s infinite alternate;
+    filter: drop-shadow(0 0 8px #ffb03c);
+    transition: transform .1s;
+  }
+  @keyframes flameFlicker {
+    from { transform: translateX(-50%) scale(1) rotate(-2deg); }
+    to   { transform: translateX(-50%) scale(1.18, 1.1) rotate(3deg); }
+  }
+
+  .wish-layer {
+    position: absolute;
+    left: 50%; top: 8px;
+    transform: translateX(-50%);
+    width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .wish-bubble {
+    background: #fff;
+    color: #1a1026;
+    font-weight: 700;
+    font-size: .85rem;
+    padding: 10px 16px;
+    border-radius: 16px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.35);
+    max-width: 90%;
+    text-align: center;
+    animation: wishIn .4s cubic-bezier(.2,1.6,.4,1) both;
+    position: relative;
+  }
+  .wish-bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -8px; left: 50%;
+    width: 14px; height: 14px;
+    background: #fff;
+    transform: translateX(-50%) rotate(45deg);
+    border-radius: 3px;
+    box-shadow: 4px 4px 10px rgba(0,0,0,.2);
+    z-index: -1;
+  }
+  @keyframes wishIn {
+    0%   { opacity: 0; transform: translateY(18px) scale(.8); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .wish-bubble.out {
+    animation: wishOut .5s ease forwards;
+  }
+  @keyframes wishOut {
+    to { opacity: 0; transform: translateY(-26px) scale(.9); }
+  }
+
+  .panel {
+    width: 100%; max-width: 560px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 20px;
+    padding: 18px;
+    margin-top: 8px;
+    display: flex; flex-direction: column; gap: 16px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.45);
+  }
+  .group-label {
+    font-size: .72rem; text-transform: uppercase;
+    letter-spacing: .12em; opacity: .55; margin-bottom: 8px;
+  }
+  .options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt {
+    border: 1.5px solid rgba(255,255,255,.12);
+    border-radius: 12px;
+    padding: 9px 13px;
+    background: rgba(255,255,255,.06);
+    color: #fff;
+    cursor: pointer;
+    font-size: .85rem; font-weight: 500;
+    transition: transform .15s, border-color .2s, background .2s;
+  }
+  .opt:hover { background: rgba(255,255,255,.14); transform: translateY(-1px); }
+  .opt:active { transform: translateY(1px) scale(.97); }
+  .opt.active {
+    border-color: var(--accent);
+    background: rgba(255,126,182,.18);
+    box-shadow: 0 0 0 3px rgba(255,126,182,.15);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #ff7eb6, #a78bfa);
+    border: none; color: #1a1026;
+    font-weight: 800; font-size: 1rem;
+    padding: 15px; border-radius: 14px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .2s, opacity .2s;
+    box-shadow: 0 8px 22px rgba(167,139,250,.35);
+  }
+  .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(167,139,250,.5); }
+  .btn-primary:active:not(:disabled) { transform: translateY(0) scale(.98); }
+  .btn-primary:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+
+  .finale {
+    position: fixed; inset: 0;
+    background: rgba(21,14,34,.92);
+    backdrop-filter: blur(12px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 100;
+    padding: 24px;
+    animation: fadeIn .4s ease both;
+  }
+  .finale.show { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .finale-cake {
+    position: relative;
+    width: 300px;
+    height: 240px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+  }
+  .finale-cake .fc-plate {
+    width: 320px; height: 34px; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 30%, #fff, #cfc6dd);
+    box-shadow: 0 14px 30px rgba(0,0,0,.55);
+  }
+  .finale-cake .fc-stack {
+    position: absolute;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%);
+    width: 240px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .finale-cake .fc-layer {
+    position: relative;
+    width: 100%; height: 50px;
+    border-radius: 6px;
+    margin-top: -4px;
+    box-shadow: inset 0 -10px 18px rgba(0,0,0,.28), inset 0 8px 14px rgba(255,255,255,.1), 0 5px 12px rgba(0,0,0,.35);
+  }
+  .finale-cake .fc-layer::before {
+    content: "";
+    position: absolute; left: 0; right: 0; top: -12px;
+    height: 24px; border-radius: 50%;
+    background: rgba(255,255,255,.14);
+  }
+  .finale-cake .fc-frost {
+    position: absolute; left: -6px; right: -6px; top: -16px;
+    height: 34px; border-radius: 50%;
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.5), transparent 55%),
+      var(--frost-color, #fff7e6);
+    box-shadow: 0 4px 10px rgba(0,0,0,.3);
+  }
+
+  .fc-candles {
+    position: absolute;
+    bottom: 168px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 160px;
+    height: 80px;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .fc-candle {
+    position: absolute;
+    bottom: 0;
+    width: 12px;
+    height: 54px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #ffe9a8, #fff6cf 45%, #e8c96e);
+    box-shadow: 0 6px 12px rgba(0,0,0,.4);
+    transform: translateX(-50%);
+  }
+  .fc-candle .wick {
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 2px;
+    height: 7px;
+    background: #333;
+    transform: translateX(-50%);
+  }
+  .fc-candle .flame {
+    position: absolute;
+    top: -38px;
+    left: 50%;
+    width: 22px;
+    height: 34px;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 50% 78%, #fff8b0 0%, #ffb03c 55%, #ff6a00 78%, transparent 82%);
+    border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+    animation: flameFlicker .28s infinite alternate;
+    filter: drop-shadow(0 0 14px #ffb03c);
+    transition: transform .12s, opacity .35s;
+    transform-origin: 50% 100%;
+  }
+  .fc-candle.blowing .flame {
+    animation: flameBlow .18s infinite alternate;
+  }
+  @keyframes flameBlow {
+    from { transform: translateX(-50%) rotate(-24deg) scale(.9, 1.1); }
+    to   { transform: translateX(-50%) rotate(18deg) scale(1.1, .85); }
+  }
+  .fc-candle.out .flame {
+    opacity: 0;
+    transform: translateX(-50%) scale(.3);
+    animation: none;
+  }
+  .fc-candle .smoke {
+    position: absolute;
+    top: -36px;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(200,200,210,.6);
+    transform: translateX(-50%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .fc-candle.out .smoke {
+    animation: smokeUp 1.2s ease-out forwards;
+  }
+  @keyframes smokeUp {
+    0%   { opacity: .8; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -56px) scale(2.2); }
+  }
+
+  .blow-instruction {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #fff;
+    min-height: 1.4em;
+    transition: opacity .3s;
+  }
+  .blow-progress {
+    position: relative;
+    width: 240px;
+    height: 12px;
+    background: rgba(255,255,255,.14);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .blow-progress .bar {
+    position: absolute; inset: 0 auto 0 0;
+    width: 0%;
+    background: linear-gradient(90deg, #ff7eb6, #a78bfa, #7ee0c3);
+    border-radius: 99px;
+    transition: width .08s linear;
+  }
+  .blow-progress .hint {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .62rem; font-weight: 700; letter-spacing: .08em;
+    color: #fff; text-transform: uppercase;
+    pointer-events: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,.5);
+  }
+
+  .blow-btn {
+    position: relative;
+    width: 220px;
+    padding: 16px;
+    border: none;
+    border-radius: 16px;
+    font-weight: 800;
+    font-size: 1rem;
+    color: #1a1026;
+    background: linear-gradient(135deg, #ffd166, #ff7eb6);
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(255,126,182,.4);
+    transition: transform .12s, box-shadow .2s;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .blow-btn:active { transform: scale(.97); }
+  .blow-btn.holding { box-shadow: 0 0 0 4px rgba(255,126,182,.35), 0 10px 26px rgba(255,126,182,.4); }
+  .blow-btn:disabled { opacity: .5; cursor: default; }
+
+  .finale-message {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height .6s ease, opacity .6s ease, margin .6s ease;
+  }
+  .finale-message.show {
+    max-height: 300px;
+    opacity: 1;
+    margin-top: 6px;
+  }
+  .finale-message h2 {
+    font-size: 1.9rem; font-weight: 800; margin-bottom: 10px;
+    background: linear-gradient(90deg, #ff7eb6, #a78bfa, #7ee0c3);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: popIn .5s cubic-bezier(.2,1.5,.4,1) both;
+  }
+  @keyframes popIn { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .finale-message p { opacity: .85; margin-bottom: 16px; max-width: 360px; line-height: 1.5; }
+
+  .confetti {
+    position: fixed; top: -12px;
+    width: 10px; height: 14px; opacity: .95; z-index: 99;
+    animation: fall linear forwards;
+    pointer-events: none;
+  }
+  @keyframes fall { to { transform: translateY(106vh) rotate(720deg); opacity: 0; } }
+</style>
+</head>
+<body>
+  <h1>🎂 Build your birthday cake</h1>
+  <div class="subtitle">Pick layers, frost it, add toppings — then make a wish.</div>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="plate"></div>
+      <div class="cake" id="cake"></div>
+      <div class="wish-layer" id="wishLayer"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div id="controls"></div>
+    <button class="btn-primary" id="finishBtn" disabled>Finish the cake 🕯️</button>
+  </div>
+
+  <div class="finale" id="finale">
+    <div class="finale-cake" id="finaleCake">
+      <div class="fc-plate"></div>
+      <div class="fc-stack" id="fcStack"></div>
+      <div class="fc-candles" id="fcCandles"></div>
+    </div>
+
+    <div class="blow-instruction" id="blowInstruction">Hold the button to blow the candles 💨</div>
+    <div class="blow-progress" id="blowProgress">
+      <div class="bar" id="blowBar"></div>
+      <div class="hint" id="blowHint">Hold to blow</div>
+    </div>
+    <button class="blow-btn" id="blowBtn">🕯️ Hold to blow</button>
+
+    <div class="finale-message" id="finaleMessage">
+      <h2 id="finaleTitle"></h2>
+      <p id="finaleText"></p>
+      <button class="btn-primary" id="downloadBtn">Download your cake card 📸</button>
+      <button class="btn-primary" style="margin-top:10px;background:rgba(255,255,255,.14);color:#fff;box-shadow:none" id="closeFinale">Back to cake</button>
+    </div>
+  </div>
+
+<script>
+const CONFIG = {
+  herName: "Geetika",
+  finaleLine: "Happy Birthday, Geetuu ! 🎂",
+  finaleWish: "Here's to a year that's as extra as you are, never for me btw. 🎉",
+
+  layers: [
+    { id: "chocolate", label: "Chocolate", body: "#6b3f2a", top: "#8a5236", bottom: "#4f2c1b" },
+    { id: "vanilla",   label: "Vanilla",   body: "#f3e3c3", top: "#fff4dc", bottom: "#d9c39c" },
+    { id: "strawberry",label: "Strawberry",body: "#f7b6c2", top: "#ffd1da", bottom: "#e08b9b" },
+    { id: "redvelvet", label: "Red Velvet",body: "#a61b29", top: "#c92a3a", bottom: "#7a1220" },
+    { id: "matcha",    label: "Matcha",    body: "#9bbf7a", top: "#b6d695", bottom: "#7a9d5c" },
+  ],
+  frosting: [
+    { id: "cream", label: "Cream", body: "#fff7e6" },
+    { id: "pink",  label: "Pink",  body: "#ffc2d1" },
+    { id: "mint",  label: "Mint",  body: "#b8f2e6" },
+    { id: "choco", label: "Choco", body: "#5a3a2e" },
+  ],
+  toppings: [
+    { id: "cherry",   label: "🍒 Cherries" },
+    { id: "sprinkles",label: "🌈 Sprinkles" },
+    { id: "chocochip",label: "🍫 Choco chips" },
+    { id: "candle",   label: "🕯️ Candles" },
+  ],
+  wishes: {
+    chocolate: "May your year be as rich as this layer.",
+    vanilla:   "May your days be sweet and simple.",
+    strawberry:"May you always find the good stuff first.",
+    redvelvet: "May you stay bold and a little dramatic.",
+    matcha:    "May you stay calm and a little chaotic.",
+    cream:     "May your problems melt like frosting.",
+    pink:      "May you keep glowing this bright.",
+    mint:      "May you stay cool under pressure.",
+    choco:     "May your energy never run out.",
+    cherry:    "May you always be the cherry on top.",
+    sprinkles: "May your year be full of confetti moments.",
+    chocochip: "May you never run out of snacks.",
+    candle:    "Make a wish — this one's yours.",
+  },
+};
+
+const state = { layers: [], frosting: null, toppings: [] };
+const MAX_LAYERS = 3;
+
+const stageEl = document.getElementById("stage");
+const cakeEl = document.getElementById("cake");
+const wishLayer = document.getElementById("wishLayer");
+const controls = document.getElementById("controls");
+const finishBtn = document.getElementById("finishBtn");
+
+function showWish(id) {
+  const msg = CONFIG.wishes[id];
+  if (!msg) return;
+  const bubble = document.createElement("div");
+  bubble.className = "wish-bubble";
+  bubble.textContent = msg;
+  wishLayer.appendChild(bubble);
+  while (wishLayer.children.length > 3) wishLayer.firstChild.remove();
+  setTimeout(() => {
+    bubble.classList.add("out");
+    setTimeout(() => bubble.remove(), 500);
+  }, 2400);
+  burstConfetti(5);
+}
+
+function burstConfetti(n = 12) {
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = ["#ff7eb6","#a78bfa","#ffd166","#7ee0c3","#fff"][i % 5];
+    c.style.animationDuration = (1.3 + Math.random() * 1.3) + "s";
+    c.style.animationDelay = (Math.random() * 0.35) + "s";
+    c.style.borderRadius = Math.random() > .5 ? "50%" : "2px";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3200);
+  }
+}
+
+window.addEventListener("pointermove", (e) => {
+  const w = window.innerWidth, h = window.innerHeight;
+  const rx = 8 + (e.clientY / h - .5) * -10;
+  const ry = (e.clientX / w - .5) * 14;
+  stageEl.style.setProperty("--rx", rx + "deg");
+  stageEl.style.setProperty("--ry", ry + "deg");
+});
+window.addEventListener("pointerleave", () => {
+  stageEl.style.setProperty("--rx", "8deg");
+  stageEl.style.setProperty("--ry", "0deg");
+});
+
+function renderCake() {
+  cakeEl.innerHTML = "";
+  const ordered = [...state.layers].reverse();
+  ordered.forEach((layerId, renderIdx) => {
+    const def = CONFIG.layers.find(l => l.id === layerId);
+    const isTop = renderIdx === 0;
+
+    const layer = document.createElement("div");
+    layer.className = "layer";
+    layer.style.setProperty("--layer-color", def.body);
+    layer.style.setProperty("--layer-top", def.top);
+    layer.style.setProperty("--layer-bottom", def.bottom);
+    layer.style.animationDelay = ((ordered.length - 1 - renderIdx) * 0.08) + "s";
+
+    const body = document.createElement("div");
+    body.className = "body";
+    layer.appendChild(body);
+    const top = document.createElement("div");
+    top.className = "top";
+    layer.appendChild(top);
+    const bottom = document.createElement("div");
+    bottom.className = "bottom";
+    layer.appendChild(bottom);
+
+    if (isTop) {
+      if (state.frosting) {
+        const frostDef = CONFIG.frosting.find(f => f.id === state.frosting);
+        const frost = document.createElement("div");
+        frost.className = "frosting";
+        frost.style.setProperty("--frost-color", frostDef.body);
+        const cap = document.createElement("div");
+        cap.className = "cap";
+        frost.appendChild(cap);
+        const dripCount = 7;
+        for (let i = 0; i < dripCount; i++) {
+          const drip = document.createElement("div");
+          drip.className = "drip";
+          const t = i / (dripCount - 1);
+          drip.style.left = (6 + t * 88) + "%";
+          drip.style.top = "58%";
+          drip.style.height = (22 + Math.random() * 14) + "px";
+          drip.style.width = (16 + Math.random() * 8) + "px";
+          drip.style.transform = "translate(-50%, 0)";
+          drip.style.opacity = "0.95";
+          frost.appendChild(drip);
+        }
+        layer.appendChild(frost);
+      }
+
+      if (state.toppings.length) {
+        const topSurface = document.createElement("div");
+        topSurface.className = "toppings";
+
+        if (state.toppings.includes("cherry")) {
+          const N = 5;
+          for (let i = 0; i < N; i++) {
+            const t = document.createElement("div");
+            t.className = "topping";
+            t.textContent = "🍒";
+            const angle = (i / N) * Math.PI * 2;
+            t.style.left = (50 + Math.cos(angle) * 38) + "%";
+            t.style.top = (50 + Math.sin(angle) * 34) + "%";
+            t.style.animationDelay = (0.05 * i) + "s";
+            t.style.fontSize = "1.15rem";
+            topSurface.appendChild(t);
+          }
+        }
+        if (state.toppings.includes("chocochip")) {
+          const N = 9;
+          for (let i = 0; i < N; i++) {
+            const t = document.createElement("div");
+            t.className = "topping";
+            t.textContent = "🍫";
+            t.style.left = (18 + Math.random() * 64) + "%";
+            t.style.top = (30 + Math.random() * 55) + "%";
+            t.style.animationDelay = (0.04 * i) + "s";
+            t.style.fontSize = "0.85rem";
+            t.style.opacity = "0.95";
+            topSurface.appendChild(t);
+          }
+        }
+        if (state.toppings.includes("sprinkles")) {
+          const colors = ["#ff7eb6","#a78bfa","#ffd166","#7ee0c3","#ff9a3c","#5ec8ff"];
+          const N = 16;
+          for (let i = 0; i < N; i++) {
+            const s = document.createElement("div");
+            s.className = "topping";
+            s.style.width = "8px";
+            s.style.height = "3px";
+            s.style.borderRadius = "2px";
+            s.style.background = colors[i % colors.length];
+            s.style.boxShadow = "0 2px 3px rgba(0,0,0,.3)";
+            s.style.left = (12 + Math.random() * 76) + "%";
+            s.style.top = (25 + Math.random() * 60) + "%";
+            s.style.transform = `translate(-50%,-50%) rotate(${Math.random()*180}deg)`;
+            s.style.animationDelay = (0.03 * i) + "s";
+            topSurface.appendChild(s);
+          }
+        }
+        if (state.toppings.includes("candle")) {
+          [38, 50, 62].forEach((x, i) => {
+            const c = document.createElement("div");
+            c.className = "topping candle";
+            c.style.left = x + "%";
+            c.style.top = "52%";
+            c.style.transform = "translate(-50%, -100%)";
+            c.style.animationDelay = (0.08 * i) + "s";
+            c.innerHTML = '<div class="wick"></div><div class="flame"></div>';
+            topSurface.appendChild(c);
+          });
+        }
+        layer.appendChild(topSurface);
+      }
+    }
+    cakeEl.appendChild(layer);
+  });
+}
+
+function renderControls() {
+  controls.innerHTML = "";
+
+  const layerGroup = document.createElement("div");
+  layerGroup.innerHTML = `<div class="group-label">Layers (${state.layers.length}/${MAX_LAYERS})</div>`;
+  const layerOpts = document.createElement("div");
+  layerOpts.className = "options";
+  CONFIG.layers.forEach(l => {
+    const b = document.createElement("button");
+    b.className = "opt" + (state.layers.includes(l.id) ? " active" : "");
+    b.textContent = l.label;
+    b.onclick = () => {
+      const i = state.layers.indexOf(l.id);
+      if (i > -1) state.layers.splice(i, 1);
+      else if (state.layers.length < MAX_LAYERS) state.layers.push(l.id);
+      else {
+        const bubble = document.createElement("div");
+        bubble.className = "wish-bubble";
+        bubble.textContent = "Bass Geetuu, 3 hi layers banenge! 😅";
+        wishLayer.appendChild(bubble);
+        setTimeout(() => { bubble.classList.add("out"); setTimeout(() => bubble.remove(), 500); }, 1400);
+        return;
+      }
+      showWish(l.id);
+      renderAll();
+    };
+    layerOpts.appendChild(b);
+  });
+  layerGroup.appendChild(layerOpts);
+  controls.appendChild(layerGroup);
+
+  const frostGroup = document.createElement("div");
+  frostGroup.innerHTML = `<div class="group-label">Frosting</div>`;
+  const frostOpts = document.createElement("div");
+  frostOpts.className = "options";
+  CONFIG.frosting.forEach(f => {
+    const b = document.createElement("button");
+    b.className = "opt" + (state.frosting === f.id ? " active" : "");
+    b.textContent = f.label;
+    b.onclick = () => {
+      state.frosting = f.id;
+      showWish(f.id);
+      renderAll();
+    };
+    frostOpts.appendChild(b);
+  });
+  frostGroup.appendChild(frostOpts);
+  controls.appendChild(frostGroup);
+
+  const topGroup = document.createElement("div");
+  topGroup.innerHTML = `<div class="group-label">Toppings</div>`;
+  const topOpts = document.createElement("div");
+  topOpts.className = "options";
+  CONFIG.toppings.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "opt" + (state.toppings.includes(t.id) ? " active" : "");
+    b.textContent = t.label;
+    b.onclick = () => {
+      const i = state.toppings.indexOf(t.id);
+      if (i > -1) state.toppings.splice(i, 1);
+      else state.toppings.push(t.id);
+      showWish(t.id);
+      renderAll();
+    };
+    topOpts.appendChild(b);
+  });
+  topGroup.appendChild(topOpts);
+  controls.appendChild(topGroup);
+
+  finishBtn.disabled = state.layers.length === 0 || !state.frosting;
+}
+
+function renderAll() {
+  renderCake();
+  renderControls();
+}
+
+const finale = document.getElementById("finale");
+const fcStack = document.getElementById("fcStack");
+const fcCandles = document.getElementById("fcCandles");
+const blowBtn = document.getElementById("blowBtn");
+const blowBar = document.getElementById("blowBar");
+const blowHint = document.getElementById("blowHint");
+const blowInstruction = document.getElementById("blowInstruction");
+const finaleMessage = document.getElementById("finaleMessage");
+
+let blowStart = 0;
+let blowRAF = null;
+let isHolding = false;
+let isBlownOut = false;
+const BLOW_DURATION = 1200;
+
+function getFinaleCandles() {
+  return Array.from(fcCandles.querySelectorAll(".fc-candle"));
+}
+
+function buildFinaleCake() {
+  fcStack.innerHTML = "";
+  const ordered = [...state.layers].reverse();
+  ordered.forEach((layerId, renderIdx) => {
+    const def = CONFIG.layers.find(l => l.id === layerId);
+    const el = document.createElement("div");
+    el.className = "fc-layer";
+    el.style.background = def.body;
+    if (renderIdx === 0 && state.frosting) {
+      const f = CONFIG.frosting.find(x => x.id === state.frosting);
+      el.style.setProperty("--frost-color", f.body);
+      const frost = document.createElement("div");
+      frost.className = "fc-frost";
+      el.appendChild(frost);
+    }
+    fcStack.appendChild(el);
+  });
+
+  fcCandles.innerHTML = "";
+  [38, 50, 62].forEach((x) => {
+    const c = document.createElement("div");
+    c.className = "fc-candle";
+    c.style.left = x + "%";
+    c.innerHTML = '<div class="wick"></div><div class="flame"></div><div class="smoke"></div>';
+    fcCandles.appendChild(c);
+  });
+}
+
+function resetFinale() {
+  isHolding = false;
+  isBlownOut = false;
+  blowStart = 0;
+  cancelAnimationFrame(blowRAF);
+  getFinaleCandles().forEach(c => c.classList.remove("blowing", "out"));
+  blowBar.style.width = "0%";
+  blowBtn.disabled = false;
+  blowBtn.classList.remove("holding");
+  blowBtn.textContent = "🕯️ Hold to blow";
+  blowHint.textContent = "Hold to blow";
+  blowInstruction.textContent = "Hold the button to blow the candles 💨";
+  finaleMessage.classList.remove("show");
+}
+
+finishBtn.onclick = () => {
+  buildFinaleCake();
+  resetFinale();
+  finale.classList.add("show");
+};
+
+function startBlow(e) {
+  if (isBlownOut) return;
+  e.preventDefault();
+  isHolding = true;
+  blowStart = performance.now();
+  blowBtn.classList.add("holding");
+  getFinaleCandles().forEach(c => c.classList.add("blowing"));
+  blowInstruction.textContent = "Keep holding… 💨";
+  blowHint.textContent = "Keep holding…";
+  blowBtn.textContent = "💨 Blowing…";
+
+  const tick = () => {
+    if (!isHolding) return;
+    const elapsed = performance.now() - blowStart;
+    const pct = Math.min(1, elapsed / BLOW_DURATION);
+    blowBar.style.width = (pct * 100) + "%";
+    if (pct >= 1) {
+      blowOut();
+      return;
+    }
+    blowRAF = requestAnimationFrame(tick);
+  };
+  blowRAF = requestAnimationFrame(tick);
+}
+
+function endBlow(e) {
+  if (!isHolding) return;
+  e.preventDefault();
+  isHolding = false;
+  cancelAnimationFrame(blowRAF);
+
+  if (!isBlownOut) {
+    const candles = getFinaleCandles();
+    candles.forEach(c => c.classList.remove("blowing"));
+    blowBtn.classList.remove("holding");
+    blowBar.style.width = "0%";
+    blowBtn.textContent = "🕯️ Hold to blow";
+    blowHint.textContent = "Hold to blow";
+    blowInstruction.textContent = "Aur zor se phoonko 💨";
+    candles.forEach(c => c.classList.add("blowing"));
+    setTimeout(() => {
+      if (!isBlownOut && !isHolding) {
+        getFinaleCandles().forEach(c => c.classList.remove("blowing"));
+      }
+    }, 380);
+  }
+}
+
+function blowOut() {
+  isHolding = false;
+  isBlownOut = true;
+  cancelAnimationFrame(blowRAF);
+  const candles = getFinaleCandles();
+  candles.forEach(c => {
+    c.classList.remove("blowing");
+    c.classList.add("out");
+  });
+  blowBtn.classList.remove("holding");
+  blowBtn.disabled = true;
+  blowBtn.textContent = "🎉 Candles blown out!";
+  blowBar.style.width = "100%";
+  blowHint.textContent = "Blown out!";
+  blowInstruction.textContent = "Wish made! 🎉";
+
+  document.getElementById("finaleTitle").textContent = CONFIG.finaleLine;
+  document.getElementById("finaleText").textContent = CONFIG.finaleWish;
+  finaleMessage.classList.add("show");
+  burstConfetti(90);
+}
+
+blowBtn.addEventListener("pointerdown", startBlow);
+blowBtn.addEventListener("pointerup", endBlow);
+blowBtn.addEventListener("pointerleave", endBlow);
+blowBtn.addEventListener("pointercancel", endBlow);
+blowBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+
+document.getElementById("downloadBtn").onclick = async () => {
+  const btn = document.getElementById("downloadBtn");
+  const old = btn.textContent;
+  btn.textContent = "Capturing…";
+  try {
+    const wrap = document.querySelector(".stage-wrap");
+    const canvas = await html2canvas(wrap, {
+      backgroundColor: "#150e22",
+      scale: 2,
+      useCORS: true,
+    });
+    const link = document.createElement("a");
+    link.download = "birthday-cake.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  } catch (e) { console.error(e); }
+  btn.textContent = old;
+};
+
+document.getElementById("closeFinale").onclick = () => {
+  finale.classList.remove("show");
+};
+
+renderAll();
+</script>
+</body>
+</html>
